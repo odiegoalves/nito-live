@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { getEmpresa } from "./empresa";
 import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase-server";
 
 export async function getEquipe() {
   const empresa = await getEmpresa();
@@ -75,8 +76,13 @@ export async function removeFuncionario(userId: string) {
   const empresa = await getEmpresa();
   if (!empresa) throw new Error("Empresa não encontrada");
 
+  // SEGURANÇA: só o dono remove, e só funcionário da PRÓPRIA empresa (antes qualquer um tirava gente de outra empresa)
+  const supabase = await createClient();
+  const { data: { user: eu } } = await supabase.auth.getUser();
+  if (!eu || eu.id !== empresa.userId) throw new Error("Só o dono da empresa pode remover funcionários.");
   const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (user?.id === empresa.userId) throw new Error("Você não pode remover o dono da empresa.");
+  if (!user || user.empresaId !== empresa.id) throw new Error("Funcionário não encontrado na sua empresa.");
+  if (user.id === empresa.userId) throw new Error("Você não pode remover o dono da empresa.");
 
   await prisma.user.update({
     where: { id: userId },

@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    console.log("[WEBHOOK CAKTO VERCEL] Webhook recebido:", JSON.stringify(body, null, 2));
+    // SEGURANÇA: o corpo traz o segredo da Cakto e dados do comprador: no log vai só o evento
+    console.log("[WEBHOOK CAKTO VERCEL] Webhook recebido:", body?.event || "?", body?.data?.id || "");
 
     // Repassa o webhook para o servidor VPS de licenças oficiais
     // A URL e o segredo saem do ambiente. NUNCA escreva o segredo aqui:
